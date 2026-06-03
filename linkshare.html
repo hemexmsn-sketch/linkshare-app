@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة تحكم المروج — قصّر.io</title>
+    <!-- الخطوط والأيقونات -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Fira+Code:wght@500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- مكتبة المونغو سحابياً الأساسية -->
+    <script src="https://unpkg.com/realm-web@1.10.0/dist/bundle.iife.js"></script>
+
+    <style>
+        :root {
+            --bg: #080c14;
+            --card: #0e1521;
+            --card-hover: #121b2a;
+            --border: rgba(99, 210, 255, 0.1);
+            --accent: #00d4ff;
+            --accent-gradient: linear-gradient(135deg, #00d4ff 0%, #0072ff 100%);
+            --gold: #fbbf24;
+            --text: #e2eaf6;
+            --muted: #6b7fa3;
+            --success: #10b981;
+            --error: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Cairo', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 20px 16px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* ── نموذج تسجيل الدخول ── */
+        .auth-card {
+            max-width: 450px;
+            margin: 60px auto;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 30px 24px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+        }
+
+        .auth-title {
+            text-align: center;
+            font-weight: 900;
+            font-size: 1.8rem;
+            margin-bottom: 8px;
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .auth-subtitle {
+            text-align: center;
+            color: var(--muted);
+            font-size: 0.85rem;
+            margin-bottom: 24px;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+            position: relative;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: var(--text);
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 14px;
+            background: rgba(0,0,0,0.2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: #fff;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .form-group input:focus {
+            border-color: var(--accent);
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 14px;
+            background: var(--accent-gradient);
+            border: none;
+            border-radius: 10px;
+            color: #fff;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: opacity 0.2s, transform 0.1s;
+        }
+
+        .btn-primary:active {
+            transform: scale(0.98);
+        }
+
+        /* ── لوحة التحكم الرئيسية ── */
+        #dashboardArea {
+            display: none;
+        }
+
+        .header-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .brand h2 {
+            font-weight: 900;
+            font-size: 1.6rem;
+            color: #fff;
+        }
+
+        .brand span {
+            color: var(--accent);
+        }
+
+        /* شبكة الإحصائيات */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 20px;
+            position: relative;
+        }
+
+        .stat-card .label {
+            font-size: 0.85rem;
+            color: var(--muted);
+            margin-bottom: 6px;
+        }
+
+        .stat-card .value {
+            font-size: 1.8rem;
+            font-weight: 900;
+            font-family: 'Fira Code', monospace;
+        }
+
+        /* لوحة العمل الرئيسية والميزات */
+        .main-workspace {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 900px) {
+            .main-workspace {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+
+        .panel-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* تبديل أوضاع المدخلات (رابط عادي / محتوى حصري) */
+        .mode-toggle {
+            display: flex;
+            background: rgba(0,0,0,0.3);
+            padding: 4px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .mode-btn {
+            flex: 1;
+            padding: 10px;
+            background: transparent;
+            border: none;
+            color: var(--muted);
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+
+        .mode-btn.active {
+            background: var(--card-hover);
+            color: var(--accent);
+            border: 1px solid var(--border);
+        }
+
+        textarea {
+            width: 100%;
+            height: 100px;
+            background: rgba(0,0,0,0.2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: #fff;
+            padding: 12px;
+            outline: none;
+            resize: none;
+            margin-bottom: 14px;
+        }
+
+        /* ── الجزء الخاص بعجلة الحظ ── */
+        .wheel-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+            position: relative;
+        }
+
+        .wheel-pointer {
+            width: 0;
+            height: 0;
+            border-left: 12px solid transparent;
+            border-right: 12px solid transparent;
+            border-top: 22px solid var(--gold);
+            filter: drop-shadow(0 0 6px rgba(251,191,36,0.6));
+            margin-bottom: -6px;
+            z-index: 10;
+        }
+
+        .wheel-wrap {
+            position: relative;
+            width: 240px;
+            height: 240px;
+        }
+
+        #wheelCanvas {
+            border-radius: 50%;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+        }
+
+        .wheel-center {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 40px; height: 40px;
+            border-radius: 50%;
+            background: #0f172a;
+            border: 3px solid var(--gold);
+            z-index: 5;
+        }
+
+        .btn-spin {
+            width: 100%;
+            max-width: 240px;
+            padding: 12px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            color: #0f172a;
+            font-weight: 900;
+            cursor: pointer;
+            font-size: 0.95rem;
+            transition: all 0.2s;
+        }
+
+        .btn-spin:disabled {
+            background: #1f2937;
+            color: #4b5563;
+            cursor: not-allowed;
+        }
+
+        /* لوحة الشرف */
+        .leaderboard-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .leaderboard-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 14px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 10px;
+            border: 1px solid var(--border);
+        }
+
+        .leaderboard-item .rank-name {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.9rem;
+        }
+
+        .leaderboard-item .score {
+            font-family: 'Fira Code', monospace;
+            color: var(--gold);
+            font-weight: 700;
+        }
+
+        /* التنبيهات */
+        .toast {
+            position: fixed;
+            bottom: 20px; right: 20px;
+            background: var(--success);
+            color: #fff;
+            padding: 12px 24px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+            display: none;
+            z-index: 999;
+            animation: fadeIn 0.3s;
+        }
+
+        .toast.error { background: var(--error); }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- 🔒 شاشة تسجيل الدخول وإنشاء الحساب التلقائي -->
+    <div class="auth-card" id="authCard">
+        <div class="auth-title">قصّر.io</div>
+        <div class="auth-subtitle">منصة المروجين الذكية وإدارة الأرباح</div>
+        <div class="form-group">
+            <label>البريد الإلكتروني</label>
+            <input type="email" id="authEmail" placeholder="name@example.com">
+        </div>
+        <div class="form-group">
+            <label>كلمة المرور</label>
+            <input type="password" id="authPassword" placeholder="••••••••">
+        </div>
+        <button class="btn-primary" onclick="handleAuth()">دخول / تسجيل سريع</button>
+    </div>
+
+    <!-- 📊 لوحة التحكم الكاملة بعد تسجيل الدخول -->
+    <div id="dashboardArea">
+        <div class="header-bar">
+            <div class="brand"><h2>قصر<span>.io</span></h2></div>
+            <div style="font-size: 0.85rem; color: var(--muted);" id="userDisplayEmail"></div>
+        </div>
+
+        <!-- أشرطة العدادات السريعة -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="label"><i class="fa-solid fa-wallet"></i> الرصيد الحالي</div>
+                <div class="value" id="statEarnings" style="color: var(--success);">$0.0000</div>
+            </div>
+            <div class="stat-card">
+                <div class="label"><i class="fa-solid fa-eye"></i> إجمالي الزيارات الموثقة</div>
+                <div class="value" id="statVisits" style="color: var(--accent);">0</div>
+            </div>
+        </div>
+
+        <!-- فضاء العمل الرئيسي -->
+        <div class="main-workspace">
+            <div>
+                <!-- نافذة إنشاء الروابط / المحتوى الحصري -->
+                <div class="panel">
+                    <div class="panel-title"><i class="fa-solid fa-wand-magic-sparkles" style="color:var(--accent)"></i> أدوات التوليد والإنشاء</div>
+                    
+                    <div class="mode-toggle">
+                        <button class="mode-btn active" id="btnModeUrl" onclick="switchMode('url')">رابط عادي</button>
+                        <button class="mode-btn" id="idModeVault" onclick="switchMode('vault')">خزنة المحتوى الحصري (The Vault)</button>
+                    </div>
+
+                    <div id="urlInputContainer">
+                        <div class="form-group">
+                            <label>الرابط الأصلي المراد توجيه الزائر إليه</label>
+                            <input type="url" id="targetUrl" placeholder="https://example.com/file">
+                        </div>
+                    </div>
+
+                    <div id="vaultInputContainer" style="display: none;">
+                        <div class="form-group">
+                            <label>محتوى الخزنة السري (سير اهتزاز تدريجي بمجرد الكشف)</label>
+                            <textarea id="vaultContent" placeholder="اكتب هنا المحتوى الحصري، الرموز، أو الروابط السرية التي لا تظهر إلا بعد تخطي الإعلان..."></textarea>
+                        </div>
+                    </div>
+
+                    <button class="btn-primary" onclick="processShorten()">توليد الرابط المختصر الآمن</button>
+                    
+                    <!-- عرض النتيجة -->
+                    <div id="resultContainer" style="margin-top:20px; display:none;">
+                        <div class="form-group">
+                            <label style="color: var(--success);">الرابط الجاهز للنشر بمميزات الأمان والمكافآت:</label>
+                            <input type="text" id="finalShortUrl" readonly style="border-color: var(--success); color: var(--success); font-family: 'Fira Code', monospace;">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- قائمة آخر الروابط المنشأة -->
+                <div class="panel">
+                    <div class="panel-title"><i class="fa-solid fa-list-nodes"></i> آخر الروابط النشطة الخاصة بك</div>
+                    <div id="myLinksList" style="font-size:0.85rem; display:flex; flex-direction:column; gap:8px;">
+                        <!-- تُحقن برمجياً -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- العمود الجانبي: عجلة الحظ + لوحة الشرف -->
+            <div>
+                <div class="panel" style="border-color: rgba(251,191,36,0.2);">
+                    <div class="panel-title" style="color: var(--gold);"><i class="fa-solid fa-clover"></i> عجلة الحظ المحمية</div>
+                    <div class="wheel-container">
+                        <div class="wheel-pointer"></div>
+                        <div class="wheel-wrap">
+                            <canvas id="wheelCanvas" width="240" height="240"></canvas>
+                            <div class="wheel-center"></div>
+                        </div>
+                        <button class="btn-spin" id="btnSpin" onclick="executeWheelSpin()">لف العجلة الحرة</button>
+                        <div id="wheelStatusMessage" style="font-size: 0.75rem; text-align: center; color: var(--muted);">المكافأة تُحدد سحابياً بشكل معتم</div>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-title"><i class="fa-solid fa-trophy" style="color: var(--gold);"></i> لوحة شرف المروجين</div>
+                    <div class="leaderboard-list" id="leaderboardList">
+                        <!-- تُحقن برمجياً -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="globalToast"></div>
+
+<!-- ربط المنطق البرمجي الخاص بالملف والحسابات -->
+<script src="atlas-sdk.js"></script>
+<script>
+    let currentMode = "url";
+    let isSpinning = false;
+    const PRIZES = ["+0.02$", "+0.05$", "+0.10$", "+0.25$", "+0.50$", "+1.00$", "حظ أوفر"];
+    const COLORS = ["#1e293b", "#7c3aed", "#0f766e", "#b45309", "#be185d", "#065f46", "#1e1b4b"];
+
+    // تشغيل نظام التنبيهات
+    function showToast(msg, isError = false) {
+        const toast = document.getElementById("globalToast");
+        toast.textContent = msg;
+        toast.className = "toast" + (isError ? " error" : "");
+        toast.style.display = "block";
+        setTimeout(() => toast.style.display = "none", 3500);
+    }
+
+    // إدارة عمليات تسجيل الدخول
+    async function handleAuth() {
+        const email = document.getElementById("authEmail").value.trim();
+        const password = document.getElementById("authPassword").value;
+
+        if(!email || !password) {
+            showToast("الرجاء إدخال البيانات بالكامل", true);
+            return;
+        }
+
+        showToast("جارٍ الاتصال بالسيرفر السحابي الآمن...");
+        const res = await loginOrRegister(email, password);
+
+        if(res.success) {
+            document.getElementById("authCard").style.display = "none";
+            document.getElementById("dashboardArea").style.display = "block";
+            document.getElementById("userDisplayEmail").textContent = email;
+            showToast(res.isNew ? "مرحباً بك! تم إنشاء حسابك المروج بنجاح" : "تم تسجيل الدخول بأمان");
+            
+            // تهيئة وتحديث البيانات السحابية الحقيقية لوحة التحكم
+            refreshDashboardData();
+            initWheelDraw();
+        } else {
+            showToast("خطأ أثناء المصادقة: " + res.error, true);
+        }
+    }
+
+    // تبديل الأوضاع داخل لوحة التحكم
+    function switchMode(mode) {
+        currentMode = mode;
+        document.getElementById("btnModeUrl").classList.toggle("active", mode === "url");
+        document.getElementById("idModeVault").classList.toggle("active", mode === "vault");
+        document.getElementById("urlInputContainer").style.display = mode === "url" ? "block" : "none";
+        document.getElementById("vaultInputContainer").style.display = mode === "vault" ? "block" : "none";
+    }
+
+    // معالجة واختصار الروابط أو الخزن
+    async function processShorten() {
+        let originalUrl = document.getElementById("targetUrl").value.trim();
+        let vaultContent = document.getElementById("vaultContent").value.trim();
+
+        if (currentMode === "url" && !originalUrl) {
+            showToast("الرجاء إدخال الرابط المستهدف", true);
+            return;
+        }
+        if (currentMode === "vault" && !vaultContent) {
+            showToast("الرجاء إدخال المحتوى السري للخزنة", true);
+            return;
+        }
+
+        showToast("جارٍ الرفع والتشجير السحابي...");
+        const res = await createShortItem(originalUrl, currentMode === "vault" ? vaultContent : null);
+
+        if (res.success) {
+            // صياغة رابط صفحة الإعلانات الوسيطة الحقيقي التوجيهي
+            const domain = window.location.origin + window.location.pathname.replace("linkshare.html", "ad-page.html");
+            const finalUrl = `${domain}?code=${res.shortCode}`;
+            
+            document.getElementById("finalShortUrl").value = finalUrl;
+            document.getElementById("resultContainer").style.display = "block";
+            showToast("تم توليد وتأمين الرابط بنجاح!");
+            refreshDashboardData();
+        } else {
+            showToast("فشل الإنشاء: " + res.error, true);
+        }
+    }
+
+    // تحديث بيانات لوحة المروج بالكامل من MongoDB
+    async function refreshDashboardData() {
+        try {
+            const data = await getPromoterData();
+            if (data.success) {
+                document.getElementById("statEarnings").textContent = `$${(data.stats.earnings || 0).toFixed(4)}`;
+                document.getElementById("statVisits").textContent = data.stats.totalVisits || 0;
+
+                // تحديث قائمة الروابط المعروضة
+                const listContainer = document.getElementById("myLinksList");
+                listContainer.innerHTML = "";
+                if(data.links && data.links.length > 0) {
+                    data.links.forEach(l => {
+                        const item = document.createElement("div");
+                        item.style.cssText = "background:rgba(255,255,255,0.02); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); display:flex; justify-content:space-between;";
+                        item.innerHTML = `<span>Code: <strong>${l.shortCode}</strong> (${l.contentType === 'vault' ? 'خزنة' : 'رابط مباشر'})</span>`;
+                        listContainer.appendChild(item);
+                    });
+                } else {
+                    listContainer.innerHTML = "<span style='color:var(--muted)'>لا توجد روابط منشأة بعد.</span>";
+                }
+
+                // تحديث لوحة الشرف
+                const leaderboardWrap = document.getElementById("leaderboardList");
+                leaderboardWrap.innerHTML = "";
+                if(data.leaderboard && data.leaderboard.length > 0) {
+                    data.leaderboard.forEach((user, idx) => {
+                        const lItem = document.createElement("div");
+                        lItem.className = "leaderboard-item";
+                        lItem.innerHTML = `
+                            <div class="rank-name"><span>#${idx+1}</span> <span>مروج_${user.userId.substring(0,5)}</span></div>
+                            <div class="score">$${(user.earnings || 0).toFixed(2)}</div>
+                        `;
+                        leaderboardWrap.appendChild(lItem);
+                    });
+                }
+            }
+        } catch(e) { console.error("Error loading dashboard data", e); }
+    }
+
+    // ── نظام محاكي لعجلة الحظ التفاعلية للواجهة الأمامية ──
+    function initWheelDraw(rotation = 0) {
+        const canvas = document.getElementById("wheelCanvas");
+        if(!canvas) return;
+        const ctx = canvas.getContext("2d");
+        const r = canvas.width / 2;
+        const arc = (2 * Math.PI) / PRIZES.length;
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (let i = 0; i < PRIZES.length; i++) {
+            const startAngle = rotation + i * arc;
+            ctx.beginPath();
+            ctx.moveTo(r, r);
+            ctx.arc(r, r, r - 2, startAngle, startAngle + arc);
+            ctx.fillStyle = COLORS[i];
+            ctx.fill();
+            ctx.stroke();
+
+            // إدراج نصوص الجوائز
+            ctx.save();
+            ctx.translate(r, r);
+            ctx.rotate(startAngle + arc / 2);
+            ctx.fillStyle = "#fff";
+            ctx.font = "bold 11px Cairo";
+            ctx.textAlign = "right";
+            ctx.fillText(PRIZES[i], r - 15, 4);
+            ctx.restore();
+        }
+    }
+
+    async function executeWheelSpin() {
+        if(isSpinning) return;
+        
+        // الأمان المطلق: يتم استدعاء دالة سحابية (Atlas Function) لحساب الجائزة، وليس محلياً.
+        isSpinning = true;
+        document.getElementById("btnSpin").disabled = true;
+        document.getElementById("wheelStatusMessage").textContent = "جاري التحقق وسحب القرعة من السيرفر بشكل معزول...";
+
+        try {
+            const appInstance = initAtlas();
+            // استدعاء الدالة السحابية الآمنة التي تعود بالنتيجة الحقيقية وتعدل الرصيد في قاعدة البيانات مباشرة
+            const result = await appInstance.currentUser.functions.wheelSpin();
+
+            if(!result.success) {
+                showToast(result.message, true);
+                document.getElementById("wheelStatusMessage").textContent = result.message;
+                isSpinning = false;
+                document.getElementById("btnSpin").disabled = false;
+                return;
+            }
+
+            // محاكاة حركة الدوران بالاعتماد على النتيجة القادمة من الخادم
+            const targetLabel = result.prize.label;
+            const prizeIndex = PRIZES.indexOf(targetLabel) >= 0 ? PRIZES.indexOf(targetLabel) : 0;
+            
+            const arc = (2 * Math.PI) / PRIZES.length;
+            const targetAngle = (2 * Math.PI) - (prizeIndex * arc) - (arc / 2);
+            const totalSpin = (4 * Math.PI) + targetAngle; // لفتين كاملتين ثم التوقف عند الجائزة
+
+            let currentRotation = 0;
+            const startTime = performance.now();
+            const duration = 4000; // 4 ثواني حركة
+
+            function animateWheel(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                // تيسير الحركة التدريجي البطيء عند النهاية
+                const easeOut = 1 - Math.pow(1 - progress, 3);
+                
+                currentRotation = easeOut * totalSpin;
+                initWheelDraw(currentRotation);
+
+                if (progress < 1) {
+                    requestAnimationFrame(animateWheel);
+                } else {
+                    isSpinning = false;
+                    document.getElementById("btnSpin").disabled = false;
+                    document.getElementById("wheelStatusMessage").textContent = `مبروك! فزت بـ ${targetLabel}`;
+                    showToast(`تمت إضافة مكافأة العجلة (${targetLabel}) إلى رصيدك بأمان!`);
+                    refreshDashboardData();
+                }
+            }
+            requestAnimationFrame(animateWheel);
+
+        } catch (error) {
+            showToast("عذراً، فشل الاتصال بالسيرفر السحابي أو أن دالة wheelSpin لم يتم تفعيلها بعد", true);
+            isSpinning = false;
+            document.getElementById("btnSpin").disabled = false;
+        }
+    }
+</script>
+</body>
+</html>
